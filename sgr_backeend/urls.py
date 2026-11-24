@@ -16,20 +16,35 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+    TokenRefreshView,
+    TokenVerifyView,
+)
 
 
 @api_view(['GET'])
+@permission_classes([AllowAny])
 def api_root(request):
     """Endpoint raíz con documentación de la API."""
     return Response({
         'mensaje': 'SGR API - Sistema de Gestión de Recolección',
-        'version': '1.0.0',
-        'endpoints': {
+        'version': '2.0.0 (con JWT)',
+        'autenticacion': {
+            'login': '/api/auth/token/',
+            'refresh': '/api/auth/token/refresh/',
+            'verify': '/api/auth/token/verify/',
+            'register': '/api/auth/register/',
+            'profile': '/api/auth/profile/',
+            'change_password': '/api/auth/change-password/',
+        },
+        'endpoints_protegidos': {
             'CRUD': {
                 'puntos_acopio': '/api/puntos-acopio/',
-                'usuarios': '/api/usuarios/',
+                # 'usuarios': '/api/usuarios/',
                 'materiales': '/api/materiales/',
                 'entregas': '/api/entregas/',
                 'registros_materiales': '/api/registros-materiales/',
@@ -46,8 +61,19 @@ def api_root(request):
         }
     })
 
+
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # ══════════════════════════════════════════
+    # ENDPOINTS JWT (Simple JWT)
+    # ══════════════════════════════════════════
+    path('api/auth/token/', TokenObtainPairView.as_view(),
+         name='token_obtain_pair'),
+    path('api/auth/token/refresh/',
+         TokenRefreshView.as_view(), name='token_refresh'),
+    path('api/auth/token/verify/', TokenVerifyView.as_view(), name='token_verify'),
+    # API Root
     path('api/', api_root, name='api-root'),
+    # App SGR
     path('api/', include('app_sgr.urls')),
 ]

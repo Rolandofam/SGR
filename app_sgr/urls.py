@@ -13,23 +13,36 @@ router.register(r'registros-materiales',
                 views.RelPuntoUsuarioMaterialViewSet, basename='registromaterial')
 
 urlpatterns = [
+    # ══════════════════════════════════════════
+    # AUTENTICACIÓN JWT
+    # ══════════════════════════════════════════
+    path('auth/register/', views.RegisterView.as_view(), name='register'),
+    path('auth/profile/', views.UsuarioProfileView.as_view(), name='profile'),
+    path('auth/change-password/',
+         views.ChangePasswordView.as_view(), name='change-password'),
+
     # ViewSets (CRUD automático)
     path('', include(router.urls)),
 
     # Reportes y Estadísticas
-    path('reportes/entregas/', views.ReporteEntregasView.as_view(),
+    path('reportes/entregas/',
+         views.ReporteEntregasView.as_view(),
          name='reporte-entregas'),
 
     path('reportes/resumen-materiales/',
-         views.ResumenMaterialesView.as_view(), name='resumen-materiales'),
+         views.ResumenMaterialesView.as_view(),
+         name='resumen-materiales'),
 
     path('reportes/estadisticas-punto-acopio/',
-         views.EstadisticasPuntoAcopioView.as_view(), name='estadisticas-punto-acopio'),
+         views.EstadisticasPuntoAcopioView.as_view(),
+         name='estadisticas-punto-acopio'),
 
     path('reportes/estadisticas-usuario/',
-         views.EstadisticasUsuarioView.as_view(), name='estadisticas-usuario'),
+         views.EstadisticasUsuarioView.as_view(),
+         name='estadisticas-usuario'),
 
     # Búsqueda global
     path('busqueda/',
-         views.BusquedaGlobalView.as_view(), name='busqueda-global'),
+         views.BusquedaGlobalView.as_view(),
+         name='busqueda-global'),
 ]

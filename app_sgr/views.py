@@ -1,6 +1,6 @@
 
 from django.db.models import Count, Q, Sum
-from rest_framework import filters, status, viewsets
+from rest_framework import filters, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -12,18 +12,21 @@ from .models import (
     RelPuntoUsuarioMaterial,
     Usuario,
 )
+from .permissions import IsAdminOrReadOnly
 from .serializers import (
+    ChangePasswordSerializer,
     MaterialSerializer,
     PuntoAcopioSerializer,
     RelPuntoUsuarioCreateSerializer,
     RelPuntoUsuarioMaterialCreateSerializer,
     RelPuntoUsuarioMaterialSerializer,
     RelPuntoUsuarioSerializer,
+    UsuarioRegistrationSerializer,
     UsuarioSerializer,
 )
 
 # ══════════════════════════════════════════════
-# VIEWSETS PRINCIPALES (CRUD Completo)
+# VIEWSETS PRINCIPALES (CRUD Completo, Con permisos JWT)
 # ══════════════════════════════════════════════
 
 
@@ -39,6 +42,7 @@ class PuntoAcopioViewSet(viewsets.ModelViewSet):
     """
     queryset = PuntoAcopio.objects.all()
     serializer_class = PuntoAcopioSerializer
+    permission_classes = [IsAdminOrReadOnly]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ['pun_nombre', 'pun_direccion']
     ordering_fields = ['pun_nombre', 'pk_puntoacopio']
@@ -74,6 +78,7 @@ class MaterialViewSet(viewsets.ModelViewSet):
     """
     queryset = Material.objects.all()
     serializer_class = MaterialSerializer
+    permission_classes = [IsAdminOrReadOnly]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ['mat_tipo', 'mat_descripcion']
     ordering_fields = ['mat_tipo']
@@ -100,6 +105,7 @@ class RelPuntoUsuarioViewSet(viewsets.ModelViewSet):
         'fk_pkpuntoacopio', 'fk_pkusuario'
     ).prefetch_related('materiales').all()
     serializer_class = RelPuntoUsuarioSerializer
+    permission_classes = [permissions.IsAuthenticated]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = [
         'fk_pkpuntoacopio__pun_nombre',
@@ -139,6 +145,7 @@ class RelPuntoUsuarioMaterialViewSet(viewsets.ModelViewSet):
         'fk_pkmaterial', 'fk_pkpuntousuario'
     ).all()
     serializer_class = RelPuntoUsuarioMaterialSerializer
+    permission_classes = [permissions.IsAuthenticated]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ['pum_tipo', 'pum_empresatransporte']
     ordering_fields = ['pum_fecha', 'pum_peso']
@@ -163,6 +170,8 @@ class ReporteEntregasView(APIView):
     - fecha_fin: YYYY-MM-DD
     - punto_acopio: ID del punto de acopio
     """
+
+    permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
         queryset = RelPuntoUsuario.objects.select_related(
@@ -223,6 +232,8 @@ class ResumenMaterialesView(APIView):
     - fecha_fin: YYYY-MM-DD
     """
 
+    permission_classes = [permissions.IsAuthenticated]
+
     def get(self, request):
         fecha_inicio = request.query_params.get('fecha_inicio')
         fecha_fin = request.query_params.get('fecha_fin')
@@ -268,6 +279,8 @@ class EstadisticasPuntoAcopioView(APIView):
     Estadísticas por punto de acopio.
     """
 
+    permission_classes = [permissions.IsAuthenticated]
+
     def get(self, request):
         puntos = PuntoAcopio.objects.annotate(
             total_entregas=Count('relaciones_punto_usuario'),
@@ -299,6 +312,8 @@ class EstadisticasUsuarioView(APIView):
     GET /api/reportes/estadisticas-usuario/
     Estadísticas por usuario (quién más ha entregado).
     """
+
+    permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
         usuarios = Usuario.objects.annotate(
@@ -335,6 +350,8 @@ class BusquedaGlobalView(APIView):
     Busca en puntos de acopio, usuarios y materiales.
     """
 
+    permission_classes = [permissions.IsAuthenticated]
+
     def get(self, request):
         query = request.query_params.get('q', '').strip()
 
@@ -364,3 +381,69 @@ class BusquedaGlobalView(APIView):
             'usuarios': list(usuarios),
             'materiales': list(materiales)
         })
+
+
+# ══════════════════════════════════════════════
+# VIEWSETS DE AUTENTICACIÓN
+# ══════════════════════════════════════════════
+
+
+class RegisterView(APIView):
+    """
+    POST /api/auth/register/
+    Registro de nuevos usuarios.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        serializer = UsuarioRegistrationSerializer(data=request.data)
+        if serializer.is_valid():
+            user = serializer.save()
+            return Response({
+                'message': 'Usuario creado exitosamente',
+                'user': UsuarioSerializer(user).data
+            }, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class UsuarioProfileView(APIView):
+    """
+    GET /api/auth/profile/
+    PUT /api/auth/profile/
+    Obtiene o actualiza el perfil del usuario autenticado.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        serializer = UsuarioSerializer(request.user)
+        return Response(serializer.data)
+
+    def put(self, request):
+        serializer = UsuarioSerializer(
+            request.user, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ChangePasswordView(APIView):
+    """
+    POST /api/auth/change-password/
+    Cambia la contraseña del usuario autenticado.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(
+            data=request.data,
+            context={'request': request}
+        )
+        if serializer.is_valid():
+            request.user.set_password(
+                serializer.validated_data['new_password'])
+            request.user.save()
+            return Response({
+                'message': 'Contraseña actualizada exitosamente'
+            }, status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
