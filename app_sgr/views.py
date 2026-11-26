@@ -1,5 +1,6 @@
-
+from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q, Sum
+from django.shortcuts import render
 from rest_framework import filters, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -21,9 +22,43 @@ from .serializers import (
     RelPuntoUsuarioMaterialCreateSerializer,
     RelPuntoUsuarioMaterialSerializer,
     RelPuntoUsuarioSerializer,
+    UserSerializer,
     UsuarioRegistrationSerializer,
     UsuarioSerializer,
 )
+
+
+# @login_required
+def dashboard_view(request):
+    return render(request, 'dashboard.html')
+
+
+# @login_required
+def puntos_acopio_view(request):
+    return render(request, 'puntos_acopio.html')
+
+
+# @login_required
+def materiales_view(request):
+    return render(request, 'materiales.html')
+
+
+# @login_required
+def entregas_view(request):
+    return render(request, 'entregas.html')
+
+
+# @login_required
+def reportes_view(request):
+    return render(request, 'reportes.html')
+
+
+def login_view(request):
+    return render(request, 'login.html')
+
+
+def register_view(request):
+    return render(request, 'register.html')
 
 # ══════════════════════════════════════════════
 # VIEWSETS PRINCIPALES (CRUD Completo, Con permisos JWT)
@@ -401,7 +436,7 @@ class RegisterView(APIView):
             user = serializer.save()
             return Response({
                 'message': 'Usuario creado exitosamente',
-                'user': UsuarioSerializer(user).data
+                'user': UserSerializer(user).data
             }, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -415,11 +450,11 @@ class UsuarioProfileView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        serializer = UsuarioSerializer(request.user)
+        serializer = UserSerializer(request.user)
         return Response(serializer.data)
 
     def put(self, request):
-        serializer = UsuarioSerializer(
+        serializer = UserSerializer(
             request.user, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()

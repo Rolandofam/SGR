@@ -24,7 +24,7 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
     TokenVerifyView,
 )
-
+from app_sgr import views as app_views
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
@@ -64,6 +64,14 @@ def api_root(request):
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # Vistas de templates
+    path('login/', app_views.login_view, name='login'),
+    path('register/', app_views.register_view, name='register'),
+    path('dashboard/', app_views.dashboard_view, name='dashboard'),
+    path('puntos-acopio/', app_views.puntos_acopio_view, name='puntos_acopio'),
+    path('materiales/', app_views.materiales_view, name='materiales'),
+    path('entregas/', app_views.entregas_view, name='entregas'),
+    path('reportes/', app_views.reportes_view, name='reportes'),
     # ══════════════════════════════════════════
     # ENDPOINTS JWT (Simple JWT)
     # ══════════════════════════════════════════

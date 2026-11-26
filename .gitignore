@@ -169,3 +169,4 @@ Node
 *.odt#
 *.code*
 00*.py
+staticfiles/
