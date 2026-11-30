@@ -168,3 +168,6 @@ temp/
 Node
 *.odt#
 *.code*
+*.mdb
+00*.py
+staticfiles/

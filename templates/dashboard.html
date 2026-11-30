@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - SGR{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="fas fa-tachometer-alt"></i> Dashboard</h2>
+        <p class="text-muted">Bienvenido al Sistema de Gestión de Recolección</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-3 mb-4">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Puntos de Acopio</h6>
+                        <h2 id="totalPuntos">0</h2>
+                    </div>
+                    <i class="fas fa-map-marker-alt fa-3x opacity-50"></i>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'puntos_acopio' %}" class="text-white">Ver detalles <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Materiales</h6>
+                        <h2 id="totalMateriales">0</h2>
+                    </div>
+                    <i class="fas fa-box fa-3x opacity-50"></i>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'materiales' %}" class="text-white">Ver detalles <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Entregas</h6>
+                        <h2 id="totalEntregas">0</h2>
+                    </div>
+                    <i class="fas fa-truck fa-3x opacity-50"></i>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'entregas' %}" class="text-white">Ver detalles <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Peso Total (kg)</h6>
+                        <h2 id="pesoTotal">0</h2>
+                    </div>
+                    <i class="fas fa-weight-hanging fa-3x opacity-50"></i>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'reportes' %}" class="text-white">Ver detalles <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-pie"></i> Resumen de Materiales</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="materialesChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-line"></i> Entregas por Punto de Acopio</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="puntosChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Cargar estadísticas del dashboard
+async function loadDashboard() {
+    try {
+        // Cargar puntos de acopio
+        const puntosResponse = await api.get('/api/puntos-acopio/');
+        document.getElementById('totalPuntos').textContent = puntosResponse.count || 0;
+        
+        // Cargar materiales
+        const materialesResponse = await api.get('/api/materiales/');
+        document.getElementById('totalMateriales').textContent = materialesResponse.count || 0;
+        
+        // Cargar entregas
+        const entregasResponse = await api.get('/api/entregas/');
+        document.getElementById('totalEntregas').textContent = entregasResponse.count || 0;
+        
+        // Cargar resumen de materiales
+        const resumenResponse = await api.get('/api/reportes/resumen-materiales/');
+        const pesoTotal = resumenResponse.peso_total_kg || 0;
+        document.getElementById('pesoTotal').textContent = pesoTotal.toFixed(2);
+        
+        // Gráfico de materiales
+        if (resumenResponse.resumen && resumenResponse.resumen.length > 0) {
+            const ctx1 = document.getElementById('materialesChart').getContext('2d');
+            new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: resumenResponse.resumen.map(r => r.mat_tipo),
+                    datasets: [{
+                        data: resumenResponse.resumen.map(r => r.total_peso_kg),
+                        backgroundColor: ['#007bff', '#28a745', '#ffc107', '#17a2b8', '#6f42c1']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+        
+        // Gráfico de puntos de acopio
+        const puntosStatsResponse = await api.get('/api/reportes/estadisticas-punto-acopio/');
+        if (puntosStatsResponse.estadisticas && puntosStatsResponse.estadisticas.length > 0) {
+            const ctx2 = document.getElementById('puntosChart').getContext('2d');
+            new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: puntosStatsResponse.estadisticas.map(p => p.nombre),
+                    datasets: [{
+                        label: 'Entregas',
+                        data: puntosStatsResponse.estadisticas.map(p => p.total_entregas),
+                        backgroundColor: '#007bff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+    } catch (error) {
+        console.error('Error cargando dashboard:', error);
+    }
+}
+
+// Cargar al iniciar
+document.addEventListener('DOMContentLoaded', loadDashboard);
+</script>
+{% endblock %}
