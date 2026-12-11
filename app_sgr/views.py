@@ -28,27 +28,27 @@ from .serializers import (
 )
 
 
-# @login_required
+@login_required
 def dashboard_view(request):
     return render(request, 'dashboard.html')
 
 
-# @login_required
+@login_required
 def puntos_acopio_view(request):
     return render(request, 'puntos_acopio.html')
 
 
-# @login_required
+@login_required
 def materiales_view(request):
     return render(request, 'materiales.html')
 
 
-# @login_required
+@login_required
 def entregas_view(request):
     return render(request, 'entregas.html')
 
 
-# @login_required
+@login_required
 def reportes_view(request):
     return render(request, 'reportes.html')
 

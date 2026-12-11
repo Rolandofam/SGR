@@ -66,7 +66,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     # Vistas de templates
     path('login/', app_views.login_view, name='login'),
-    path('register/', app_views.register_view, name='register'),
+    path('register/', app_views.register_view, name='registerusu'),
     path('dashboard/', app_views.dashboard_view, name='dashboard'),
     path('puntos-acopio/', app_views.puntos_acopio_view, name='puntos_acopio'),
     path('materiales/', app_views.materiales_view, name='materiales'),
